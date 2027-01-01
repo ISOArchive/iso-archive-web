@@ -25,9 +25,8 @@ import {
   useSidebar
 } from '@/components/ui/sidebar'
 import { useSWRFetcher } from '@/lib/swr-fetcher'
-import { cn } from '@/lib/utils'
 import { OSParamsText, type OS, type OSParams } from '@/types/os'
-import { Check, LoaderCircle, Minus, PanelLeft, Plus } from 'lucide-react'
+import { LoaderCircle, Minus, PanelLeft, Plus } from 'lucide-react'
 import { usePathname, useSearchParams } from 'next/navigation'
 import { Suspense, useEffect, useMemo, useReducer, useState } from 'react'
 import { useDebouncedCallback } from 'use-debounce'
@@ -75,6 +74,7 @@ const paramReducer = (
           }
         }
       }
+      return state
     case 'remove':
       if (action.key) {
         if (state[action.key]) {
@@ -84,10 +84,9 @@ const paramReducer = (
               ? state[action.key]!.filter((value) => value !== action.value)
               : []
           }
-        } else {
-          return state
         }
       }
+      return state
     case 'set':
       if (action.key) {
         return {
@@ -95,7 +94,8 @@ const paramReducer = (
           [action.key]: action.value ? [action.value] : []
         }
       }
-    case 'sorting':
+      return state
+    case 'sorting': {
       const newState = { ...state }
       if (action.sorting && action.sorting[0]) {
         if (action.sorting[0].desc) {
@@ -107,6 +107,7 @@ const paramReducer = (
         }
       }
       return newState
+    }
     case 'pagination':
       return {
         ...state,
@@ -293,86 +294,91 @@ const OSList = () => {
 
   return (
     <>
-      <Sidebar collapsible='none'>
+      <Sidebar collapsible={isMobile ? 'offcanvas' : 'none'}>
         <SidebarContent className='gap-0 min-h-svh'>
-          {osParams ? (
-            Object.entries(osParams).map(([key, values]) => (
-              <Collapsible defaultOpen className='group/collapsible' key={key}>
-                <SidebarGroup>
-                  <CollapsibleTrigger asChild>
-                    <SidebarGroupLabel className='cursor-pointer'>
-                      {OSParamsText[key as keyof typeof OSParamsText]}
-                      <Plus className='ml-auto group-data-[state=open]/collapsible:hidden' />
-                      <Minus className='ml-auto group-data-[state=closed]/collapsible:hidden' />
-                    </SidebarGroupLabel>
-                  </CollapsibleTrigger>
-                  <CollapsibleContent>
-                    <SidebarGroupContent>
-                      <Command>
-                        <CommandInput
-                          placeholder={`Search ${
+          {osParams
+            ? (
+                Object.entries(osParams).map(([key, values]) => (
+                  <Collapsible defaultOpen className='group/collapsible' key={key}>
+                    <SidebarGroup>
+                      <SidebarGroupLabel
+                        render={<CollapsibleTrigger />}
+                        className='cursor-pointer'
+                      >
+                        {OSParamsText[key as keyof typeof OSParamsText]}
+                        <Plus className='ml-auto group-data-open/collapsible:hidden' />
+                        <Minus className='ml-auto group-data-closed/collapsible:hidden' />
+                      </SidebarGroupLabel>
+                      <CollapsibleContent>
+                        <SidebarGroupContent>
+                          {/* cmdk scrolls its auto-selected first item into view,
+                          which moves the whole page. Matching no item stops that. */}
+                          <Command defaultValue='-' className='bg-background'>
+                            <CommandInput
+                              placeholder={`Search ${
                             OSParamsText[key as keyof typeof OSParamsText]
                           }`}
-                        />
-                        <CommandList>
-                          <CommandEmpty>
-                            No such{' '}
-                            {OSParamsText[key as keyof typeof OSParamsText]}{' '}
-                            found.
-                          </CommandEmpty>
-                          <CommandGroup>
-                            {values.map((value) => (
-                              <CommandItem
-                                key={value}
-                                value={value}
-                                onSelect={(value) => {
-                                  if (
-                                    paramState[
-                                      key as keyof ParamsState
-                                    ]?.includes(value)
-                                  ) {
-                                    paramDispatch({
-                                      type: 'remove',
-                                      key: key as keyof ParamsState,
-                                      value: value
-                                    })
-                                  } else {
-                                    paramDispatch({
-                                      type: 'add',
-                                      key: key as keyof ParamsState,
-                                      value: value
-                                    })
-                                  }
-                                }}
-                              >
-                                {value}
-                                <Check
-                                  className={cn(
-                                    'ml-auto',
-                                    paramState[
-                                      key as keyof ParamsState
-                                    ]?.includes(value)
-                                      ? 'opacity-100'
-                                      : 'opacity-0'
-                                  )}
-                                />
-                              </CommandItem>
-                            ))}
-                          </CommandGroup>
-                        </CommandList>
-                      </Command>
-                    </SidebarGroupContent>
-                  </CollapsibleContent>
-                </SidebarGroup>
-              </Collapsible>
-            ))
-          ) : osParamsError ? (
-            <div>{osParamsError.message}</div>
-          ) : osParamsLoading ? (
-            <LoaderCircle className='w-4 h-4 animate-spin p-4' />
-          ) : (
-            <div>No data</div>
-          )}
+                            />
+                            <CommandList>
+                              <CommandEmpty>
+                                No such{' '}
+                                {OSParamsText[key as keyof typeof OSParamsText]}{' '}
+                                found.
+                              </CommandEmpty>
+                              <CommandGroup>
+                                {values.map((value) => (
+                                  <CommandItem
+                                    key={value}
+                                    value={value}
+                                    data-checked={
+                                      paramState[
+                                        key as keyof ParamsState
+                                      ]?.includes(value) ?? false
+                                    }
+                                    onSelect={(value) => {
+                                      if (
+                                        paramState[
+                                          key as keyof ParamsState
+                                        ]?.includes(value)
+                                      ) {
+                                        paramDispatch({
+                                          type: 'remove',
+                                          key: key as keyof ParamsState,
+                                          value
+                                        })
+                                      } else {
+                                        paramDispatch({
+                                          type: 'add',
+                                          key: key as keyof ParamsState,
+                                          value
+                                        })
+                                      }
+                                    }}
+                                    className='cursor-pointer'
+                                  >
+                                    {value}
+                                  </CommandItem>
+                                ))}
+                              </CommandGroup>
+                            </CommandList>
+                          </Command>
+                        </SidebarGroupContent>
+                      </CollapsibleContent>
+                    </SidebarGroup>
+                  </Collapsible>
+                ))
+              )
+            : osParamsError
+              ? (
+                  <div>{osParamsError.message}</div>
+                )
+              : osParamsLoading
+                ? (
+                    <LoaderCircle className='w-4 h-4 animate-spin p-4' />
+                  )
+                : (
+                    <div className='w-full flex justify-center'>No data</div>
+                  )}
         </SidebarContent>
       </Sidebar>
       <main className='flex flex-1 flex-col gap-4 px-4 w-full'>
@@ -397,29 +403,35 @@ const OSList = () => {
             className='w-full'
           />
         </div>
-        {osList ? (
-          <DataTable
-            columns={OSListColumns}
-            data={osList}
-            onSortingChange={setSorting}
-            onPaginationChange={setPagination}
-            sorting={sorting}
-            pagination={pagination}
-            rowCount={osCount}
-          />
-        ) : osListError ? (
-          <div>{osListError.message}</div>
-        ) : osListLoading ? (
-          <LoaderCircle className='w-4 h-4 animate-spin p-4' />
-        ) : (
-          <div>No data</div>
-        )}
+        {osList
+          ? (
+              <DataTable
+                columns={OSListColumns}
+                data={osList}
+                onSortingChange={setSorting}
+                onPaginationChange={setPagination}
+                sorting={sorting}
+                pagination={pagination}
+                rowCount={osCount}
+              />
+            )
+          : osListError
+            ? (
+                <div>{osListError.message}</div>
+              )
+            : osListLoading
+              ? (
+                  <LoaderCircle className='w-4 h-4 animate-spin p-4' />
+                )
+              : (
+                  <div>No data</div>
+                )}
       </main>
     </>
   )
 }
 
-export default function Page() {
+export default function Page () {
   return (
     <Suspense>
       <OSList />

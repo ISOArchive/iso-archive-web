@@ -6,7 +6,6 @@ export const useSWRFetcher = <T>(
   options?: RequestInit,
   swrOptions?: { refreshInterval?: number }
 ) => {
-
   return useSWR<T>(
     url,
     async (): Promise<Awaited<T>> => {

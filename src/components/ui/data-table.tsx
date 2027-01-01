@@ -50,7 +50,7 @@ interface DataTableColumnHeaderProps<TData, TValue>
   title: string
 }
 
-export function DataTableColumnHeader<TData, TValue>({
+export function DataTableColumnHeader<TData, TValue> ({
   column,
   title,
   className
@@ -62,21 +62,27 @@ export function DataTableColumnHeader<TData, TValue>({
   return (
     <div className={cn('flex items-center space-x-2', className)}>
       <DropdownMenu>
-        <DropdownMenuTrigger asChild>
-          <Button
-            variant='ghost'
-            size='sm'
-            className='-ml-3 h-8 text-muted-foreground data-[state=open]:bg-accent hover:cursor-pointer'
-          >
-            <span>{title}</span>
-            {column.getIsSorted() === 'desc' ? (
-              <ArrowDown />
-            ) : column.getIsSorted() === 'asc' ? (
-              <ArrowUp />
-            ) : (
-              <ChevronsUpDown />
-            )}
-          </Button>
+        <DropdownMenuTrigger
+          render={
+            <Button
+              variant='ghost'
+              size='sm'
+              className='h-8 text-muted-foreground data-popup-open:bg-accent hover:cursor-pointer'
+            />
+          }
+        >
+          <span>{title}</span>
+          {column.getIsSorted() === 'desc'
+            ? (
+                <ArrowDown />
+              )
+            : column.getIsSorted() === 'asc'
+              ? (
+                  <ArrowUp />
+                )
+              : (
+                  <ChevronsUpDown />
+                )}
         </DropdownMenuTrigger>
         <DropdownMenuContent align='start'>
           <DropdownMenuItem onClick={() => column.toggleSorting(false)}>
@@ -97,7 +103,7 @@ interface DataTablePaginationProps<TData> {
   table: TanstackTable<TData>
 }
 
-export function DataTablePagination<TData>({
+export function DataTablePagination<TData> ({
   table
 }: DataTablePaginationProps<TData>) {
   return (
@@ -111,10 +117,10 @@ export function DataTablePagination<TData>({
               table.setPageSize(Number(value))
             }}
           >
-            <SelectTrigger className='h-8 w-[70px]'>
+            <SelectTrigger size='sm' className='w-17.5'>
               <SelectValue placeholder={table.getState().pagination.pageSize} />
             </SelectTrigger>
-            <SelectContent side='top'>
+            <SelectContent side='top' alignItemWithTrigger={false}>
               {[10, 20, 30, 40, 50].map((pageSize) => (
                 <SelectItem key={pageSize} value={`${pageSize}`}>
                   {pageSize}
@@ -180,7 +186,7 @@ interface DataTableProps<TData, TValue> {
   sorting?: SortingState
 }
 
-export function DataTable<TData, TValue>({
+export function DataTable<TData, TValue> ({
   columns,
   data,
   sorting,
@@ -196,7 +202,7 @@ export function DataTable<TData, TValue>({
     manualSorting: true,
     rowCount,
     getCoreRowModel: getCoreRowModel(),
-    onSortingChange: onSortingChange,
+    onSortingChange,
     onPaginationChange,
     state: {
       sorting,
@@ -217,9 +223,9 @@ export function DataTable<TData, TValue>({
                       {header.isPlaceholder
                         ? null
                         : flexRender(
-                            header.column.columnDef.header,
-                            header.getContext()
-                          )}
+                          header.column.columnDef.header,
+                          header.getContext()
+                        )}
                     </TableHead>
                   )
                 })}
@@ -227,32 +233,34 @@ export function DataTable<TData, TValue>({
             ))}
           </TableHeader>
           <TableBody>
-            {table.getRowModel().rows?.length ? (
-              table.getRowModel().rows.map((row) => (
-                <TableRow
-                  key={row.id}
-                  data-state={row.getIsSelected() && 'selected'}
-                >
-                  {row.getVisibleCells().map((cell) => (
-                    <TableCell key={cell.id}>
-                      {flexRender(
-                        cell.column.columnDef.cell,
-                        cell.getContext()
-                      )}
+            {table.getRowModel().rows?.length
+              ? (
+                  table.getRowModel().rows.map((row) => (
+                    <TableRow
+                      key={row.id}
+                      data-state={row.getIsSelected() && 'selected'}
+                    >
+                      {row.getVisibleCells().map((cell) => (
+                        <TableCell key={cell.id}>
+                          {flexRender(
+                            cell.column.columnDef.cell,
+                            cell.getContext()
+                          )}
+                        </TableCell>
+                      ))}
+                    </TableRow>
+                  ))
+                )
+              : (
+                  <TableRow>
+                    <TableCell
+                      colSpan={columns.length}
+                      className='h-24 text-center'
+                    >
+                      No results.
                     </TableCell>
-                  ))}
-                </TableRow>
-              ))
-            ) : (
-              <TableRow>
-                <TableCell
-                  colSpan={columns.length}
-                  className='h-24 text-center'
-                >
-                  No results.
-                </TableCell>
-              </TableRow>
-            )}
+                  </TableRow>
+                )}
           </TableBody>
         </Table>
       </div>

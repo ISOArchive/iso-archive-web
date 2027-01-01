@@ -1,11 +1,11 @@
-export default function Home() {
+export default function Home () {
   return (
     <main>
       <h1 className='scroll-m-20 text-4xl font-extrabold tracking-tight lg:text-5xl'>
         ISO Archive
       </h1>
       <p className='leading-7 not-first:mt-6'>
-        A collection of ISOs for various operating systems
+        A collection of ISOs for various operating systems. Check OS List for the collection.
       </p>
       <h2 className='mt-8 mb-2 scroll-m-20 border-b pb-2 text-3xl font-semibold tracking-tight first:mt-0'>
         File Name Convention

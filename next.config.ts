@@ -3,9 +3,6 @@ import createMDX from '@next/mdx'
 
 const nextConfig: NextConfig = {
   pageExtensions: ['js', 'jsx', 'md', 'mdx', 'ts', 'tsx'],
-  experimental: {
-    agentUpgrade: 'latest'
-  }
 }
 
 const withMDX = createMDX({})
